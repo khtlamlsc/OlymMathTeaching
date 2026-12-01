@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lattice Points on a Segment</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#17253b;font:16px system-ui,sans-serif}main{max-width:1030px;margin:auto;padding:24px}h1{margin:0;font-size:clamp(26px,5vw,40px)}h2{font-size:17px;margin:0 0 8px}p{line-height:1.5;margin:8px 0}header{margin-bottom:18px}.controls,.card,details{background:#fff;border:1px solid #d9e3ef;border-radius:14px;padding:16px}.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}button,input{font:inherit;border:1px solid #a7b7cb;border-radius:8px;padding:7px 10px;background:white;color:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}button.primary{background:#174387;color:white;border-color:#174387}input{width:70px}form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.panels{display:grid;grid-template-columns:1fr 1.6fr;gap:14px}svg{display:block;width:100%;height:auto;background:#f8fafc;border-radius:8px}.small{font-size:14px;color:#435775}.status{font-weight:650;min-height:3em}details{margin-top:14px}summary{cursor:pointer;font-weight:650}.legend{color:#235d4b} .endpoint{color:#27579b}@media(max-width:690px){main{padding:14px}.panels{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>Lattice points on a segment</h1><p>IMO Preliminary (Hong Kong), 2009 • Question 9</p></header>
+<div class="controls">
+<form id="coordinates">
+<label>x <input id="px" type="number" min="1" max="100" step="1" required value="6"></label>
+<label>y <input id="py" type="number" min="1" max="100" step="1" required value="96"></label>
+<button>Set point</button>
+</form>
+<button id="odd" type="button">Odd-count example</button>
+<button id="even" type="button">Even-count example</button>
+<button id="zero" type="button">Zero-point example</button>
+</div>
+<div class="panels">
+<section class="card"><h2>Where is the chosen point?</h2>
+<svg id="overview" viewBox="0 0 310 300" role="img" aria-label="Position of A and P relative to the square, with the vertical axis compressed"></svg>
+<p class="small">The shaded square runs from 0 to 101 on each axis. Above y = 101, the vertical axis is compressed. The change of scale bends the line in this view.</p></section>
+<section class="card"><h2>Walk from A to P</h2>
+<svg id="walk" viewBox="0 0 500 250" role="img" aria-label="Enlarged view of the segment and the lattice points reached so far"></svg>
+<p class="small"><span class="endpoint">● Endpoints</span> &nbsp; <span class="legend">● Interior lattice points</span>. The axes are scaled independently.</p>
+<div class="controls" style="padding:0;border:0;margin:12px 0 0">
+<button id="play" class="primary" type="button">Play</button><button id="step" type="button">Next step</button><button id="reset" type="button">Reset</button>
+</div>
+<p id="status" class="status" aria-live="polite"></p>
+</section>
+</div>
+<details><summary>Why does the HCF give the number of steps?</summary>
+<p id="reason"></p><p>Once the slope is in lowest terms, its denominator is the smallest positive whole-number move to the right that also gives a whole-number move down. Repeating this move reaches every lattice point on the segment. One fewer point lies strictly between the endpoints than the number of steps.</p></details>
+<details><summary>How does this give the probability?</summary>
+<p>For a point P = (x, y), the interior count is HCF(x, 2010 − y) − 1. That count is even when the HCF is odd. The HCF is even exactly when both x and 2010 − y are even. Since 2010 is even, this is exactly when both x and y are even.</p>
+<p>Of the 100 possible values for each coordinate, 50 are even. So 50 × 50 of the 100 × 100 points give an odd count. The probability of an even count is <strong>1 − 2,500/10,000 = 3/4</strong>.</p></details>
+</main>
+<script>
+const get = id => document.getElementById(id);
+const hcf = (a,b) => b ? hcf(b,a%b) : a;
+let x, y, down, count, index, timer;
+const blue = '#27579b', green = '#197256';
+const line = (x,y,u,v,c='#9eb1ca',w=1) => `<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${c}" stroke-width="${w}"/>`;
+const dot = (x,y,r,c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const label = (x,y,value,anchor='start') => `<text x="${x}" y="${y}" fill="#17253b" font-size="14" text-anchor="${anchor}">${value}</text>`;
+function stop() {
+  clearInterval(timer);
+  timer = null;
+  get('play').textContent = index === count ? 'Replay' : 'Play';
+}
+function setPoint(newX,newY) {
+  stop();
+  x = newX;
+  y = newY;
+  get('px').value = x;
+  get('py').value = y;
+  down = 2010-y;
+  count = hcf(x,down);
+  index = 0;
+  stop();
+  const ox = value => 36+value*1.65;
+  const oy = value => value <= 101 ? 265-value*.8 : 184.2-(value-101)*145/1909;
+  const boundaryX = x * 1909 / down;
+  get('overview').innerHTML = line(36,265,230,265)+line(36,274,36,24)
+    + `<rect x="36" y="184.2" width="166.65" height="80.8" fill="#e0ecf9" stroke="#9eb1ca"/>`
+    + line(ox(0),oy(2010),ox(boundaryX),oy(101),blue,2)
+    + line(ox(boundaryX),oy(101),ox(x),oy(y),blue,2)
+    + dot(ox(0),oy(2010),5,blue)+dot(ox(x),oy(y),5,blue)
+    + label(46,oy(2010)+4,'A (0, 2010)')+label(ox(x)+8,oy(y)-8,'P')
+    + label(36,285,'0','middle')+label(ox(101),285,'101','middle')+label(30,189,'101','end');
+  get('reason').textContent = `The total move is ${x} right and ${down} down. Their HCF is ${count}. Dividing both by ${count} gives one step of ${x/count} right and ${down/count} down.`;
+  draw();
+}
+function draw() {
+  const sx = i => 30+440*i/count;
+  const sy = i => 44+156*i/count;
+  let picture = line(sx(0),sy(0),sx(count),sy(count),'#afbdd1',2)
+    + line(sx(0),sy(0),sx(index),sy(index),blue,3);
+  for (let i=1;i<=Math.min(index,count-1);i++) {
+    picture += dot(sx(i),sy(i),count>35?2:5,green);
+  }
+  picture += dot(sx(0),sy(0),6,blue)+dot(sx(count),sy(count),6,blue)
+    + label(30,28,'A (0, 2010)')+label(470,223,`P (${x}, ${y})`,'end');
+  if (index>0 && index<count) {
+    picture += dot(sx(index),sy(index),7,green)
+      + label(Math.min(420,Math.max(78,sx(index))),sy(index)+24,`(${x*index/count}, ${2010-down*index/count})`,'middle');
+  }
+  get('walk').innerHTML = picture;
+  const found = Math.min(index,count-1);
+  get('status').textContent = index===count
+    ? `Arrived at P. ${found} interior lattice ${found===1?'point':'points'} (${found%2?'odd':'even'}).`
+    : `Step ${index} of ${count} · ${found} interior lattice points reached. Each step moves ${x/count} right and ${down/count} down.`;
+  get('step').disabled = index===count;
+}
+function advance() {
+  index += 1;
+  if (index === count) stop();
+  draw();
+}
+get('coordinates').onsubmit = event => {
+  event.preventDefault();
+  setPoint(Number(get('px').value),Number(get('py').value));
+};
+get('odd').onclick = () => setPoint(6,96);
+get('even').onclick = () => setPoint(6,99);
+get('zero').onclick = () => setPoint(7,99);
+get('step').onclick = () => { stop(); advance(); };
+get('reset').onclick = () => { index = 0; stop(); draw(); };
+get('play').onclick = () => {
+  if (timer) { stop(); return; }
+  if (index===count) { index=0; draw(); }
+  get('play').textContent = 'Pause';
+  timer = setInterval(advance,Math.min(650,Math.floor(6500/count)));
+};
+setPoint(6,96);
+</script>
+</html>
